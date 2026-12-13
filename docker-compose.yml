@@ -1,0 +1,26 @@
+services:
+  superthema:
+    build: .
+    container_name: superthema
+    environment:
+      TOPICS_URL: ${TOPICS_URL:-http://motion-website/topics.csv}
+      DB_PATH: /data/superthema.db
+      IMPRESSUM_NAME: ${IMPRESSUM_NAME}
+      IMPRESSUM_STREET: ${IMPRESSUM_STREET}
+      IMPRESSUM_CITY: ${IMPRESSUM_CITY}
+      IMPRESSUM_EMAIL: ${IMPRESSUM_EMAIL}
+      EXPORT_PASSWORD: ${EXPORT_PASSWORD:-}
+    volumes:
+      - data:/data
+    restart: unless-stopped
+    networks:
+      - default
+      - proxy
+
+volumes:
+  data:
+
+networks:
+  proxy:
+    name: ${PROXY_NETWORK}
+    external: true
