@@ -5,6 +5,8 @@
   const POOL_KEY = 'superthema.pool';
   const LANG_CODES = { GERMAN: 'de', ENGLISH: 'en' };
   const LANG_ALIASES = { DE: 'GERMAN', DEUTSCH: 'GERMAN', EN: 'ENGLISH', ENGLISCH: 'ENGLISH' };
+  // Pseudo-format: topics of every format, each pair from one format
+  const BOTH = 'BEIDE';
 
   const duelEl = document.getElementById('duel');
   const formatSel = document.getElementById('formatSel');
@@ -42,7 +44,7 @@
     try { return JSON.parse(localStorage.getItem(POOL_KEY)) || null; } catch { return null; }
   }
 
-  // A link like ?format=OPD&language=de opens that pool directly
+  // A link like ?format=OPD&language=de (or ?format=beide) opens that pool directly
   function linkedPool() {
     const params = new URLSearchParams(window.location.search);
     const up = (v) => (v || '').trim().toUpperCase();
@@ -53,7 +55,7 @@
   function updateLink() {
     const url = new URL(window.location.href);
     url.searchParams.delete('lang');
-    url.searchParams.set('format', formatSel.value);
+    url.searchParams.set('format', formatSel.value === BOTH ? 'beide' : formatSel.value);
     url.searchParams.set('language', LANG_CODES[langSel.value] || langSel.value.toLowerCase());
     window.history.replaceState(null, '', url);
   }
@@ -65,8 +67,13 @@
     return o;
   }
 
+  function languagesFor(format) {
+    const pools = format === BOTH ? state.pools : state.pools.filter((p) => p.format === format);
+    return [...new Set(pools.map((p) => p.language))];
+  }
+
   function fillLanguages(preferred) {
-    const langs = state.pools.filter((p) => p.format === formatSel.value).map((p) => p.language);
+    const langs = languagesFor(formatSel.value);
     langSel.replaceChildren(...langs.map((l) => option(l, LANG_LABELS[l] || l)));
     const match = langs.find((l) => l.toUpperCase() === preferred);
     if (match) langSel.value = match;
@@ -197,12 +204,13 @@
     const linked = linkedPool();
     const saved = loadSavedPool() || {};
     const formats = [...new Set(state.pools.map((p) => p.format))];
-    formatSel.replaceChildren(...formats.map((f) => option(f, f)));
-    const format = [linked.format, String(saved.format || '').toUpperCase()]
-      .map((want) => formats.find((f) => f.toUpperCase() === want))
+    const choices = formats.length > 1 ? [BOTH, ...formats] : formats;
+    formatSel.replaceChildren(...choices.map((f) => option(f, f === BOTH ? 'Beide' : f)));
+    const format = [linked.format, String(saved.format || '').toUpperCase(), BOTH]
+      .map((want) => choices.find((f) => f.toUpperCase() === want))
       .find(Boolean);
     if (format) formatSel.value = format;
-    const langs = state.pools.filter((p) => p.format === formatSel.value).map((p) => p.language.toUpperCase());
+    const langs = languagesFor(formatSel.value).map((l) => l.toUpperCase());
     fillLanguages([linked.language, String(saved.language || '').toUpperCase(), 'GERMAN'].find((l) => langs.includes(l)));
     loadPair();
   }

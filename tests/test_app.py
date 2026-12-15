@@ -94,6 +94,22 @@ def test_pair_is_from_one_pool(client):
         assert {data["a"]["text"], data["b"]["text"]} == {"Dieses Haus würde Z fordern.", "Dieses Haus würde W fordern."}
 
 
+def test_pair_both_formats_never_mixed(client):
+    opd = {"Dieses Haus würde Z fordern.", "Dieses Haus würde W fordern."}
+    kinds = set()
+    for _ in range(40):
+        data = client.get("/api/pair", params={"format": "beide", "language": "GERMAN"}).json()
+        texts = {data["a"]["text"], data["b"]["text"]}
+        assert texts == opd or not texts & opd
+        kinds.add(texts == opd)
+    assert kinds == {True, False}
+
+
+def test_pair_both_formats_skips_small_formats(client):
+    # English has only one BP topic, so no pair can be formed
+    assert client.get("/api/pair", params={"format": "BEIDE", "language": "ENGLISH"}).status_code == 404
+
+
 def test_pair_unknown_pool_404(client):
     assert client.get("/api/pair", params={"format": "BP", "language": "ENGLISH"}).status_code == 404
 

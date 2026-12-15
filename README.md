@@ -9,8 +9,8 @@ Two random debate topics from the same format and language are shown side by sid
   - The same topic used at several tournaments therefore becomes one votable topic, and its `occurrences` are counted.
   - Topics that disappear from the CSV are set to `active = 0`, so their votes are kept.
   - Only rows dated from `MIN_DATE` (2016-01-01) onwards count. Older and undated rows are skipped, as are rows with an empty topic or the format `unbekannt`. A topic used both before and after that date is kept, but only its later uses count towards `occurrences` and `first_date`. A CSV with no usable rows is rejected.
-- **Pairing** (`app/pairing.py`): two distinct active topics from the chosen pool, in random order. A voter never gets the same pair twice in a row.
-- **Shareable links** (`static/app.js`): the address bar always shows the current pool, e.g. `/?format=OPD&language=de`, so it can be copied and sent. Opening such a link selects that pool, ahead of the last pool used on the device. Languages are written as `de`/`en`.
+- **Pairing** (`app/pairing.py`): two distinct active topics from the chosen pool, in random order. A voter never gets the same pair twice in a row. The default format `BEIDE` ("Beide") draws from all formats of the chosen language, but both topics always share one format. Each format is picked in proportion to its number of topics, so every topic is equally likely to appear.
+- **Shareable links** (`static/app.js`): the address bar always shows the current pool, e.g. `/?format=OPD&language=de` or `/?format=beide&language=de`, so it can be copied and sent. Opening such a link selects that pool, ahead of the last pool used on the device. Languages are written as `de`/`en`.
 - **Voting** (`app/main.py`): every pair shown is recorded as a matchup bound to the voter's anonymous cookie. A vote is accepted once per matchup, only from that voter, and only within 24 hours.
 
 ## API
@@ -18,7 +18,7 @@ Two random debate topics from the same format and language are shown side by sid
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/pools` | Format/language combinations with at least two topics |
-| GET | `/api/pair?format=BP&language=GERMAN` | New matchup: `{matchup_id, a, b, mine, total}` |
+| GET | `/api/pair?format=BP&language=GERMAN` | New matchup: `{matchup_id, a, b, mine, total}`; `format=BEIDE` pairs within any one format |
 | POST | `/api/vote` | `{matchup_id, result: "A" \| "B" \| "TIE"}` → `{mine, total}` |
 | POST | `/api/skip` | `{matchup_id}` |
 | GET | `/api/stats` | `{mine, total}` |
